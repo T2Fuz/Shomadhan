@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>সমাধান — AI শিক্ষক</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F6F5C">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="সমাধান">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+  import {
+    getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+  import {
+    getFirestore, collection, addDoc, getDocs, deleteDoc, doc,
+    query, orderBy, limit, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCR1NzVV-k457cq9G-20_3Suz6x6mcA_C0",
+    authDomain: "shomadhan-97894.firebaseapp.com",
+    projectId: "shomadhan-97894",
+    storageBucket: "shomadhan-97894.firebasestorage.app",
+    messagingSenderId: "1052746760446",
+    appId: "1:1052746760446:web:e37bbde1e48bc5a76d65af",
+    measurementId: "G-76M4VWZDSD"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Expose to the regular (non-module) script below via a small bridge
+  window.__firebase = {
+    auth, db,
+    createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, onAuthStateChanged,
+    collection, addDoc, getDocs, deleteDoc, doc,
+    query, orderBy, limit, serverTimestamp
+  };
+  window.dispatchEvent(new Event('firebase-ready'));
+</script>
+<style>
+  :root{
+    --paper:#FBF7EE;
+    --paper-shadow:#EFE8D6;
+    --rule:#DCD3BE;
+    --margin-red:#C7746B;
+    --ink:#26313F;
+    --ink-soft:#5B6B7A;
+    --amber:#D9A441;
+    --amber-dark:#B9832E;
+    --teal:#1F6F5C;
+    --rose:#B5474B;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      repeating-linear-gradient(#FBF7EE 0px, #FBF7EE 31px, var(--rule) 32px),
+      var(--paper);
+    font-family:'Hind Siliguri', sans-serif;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    padding:40px 16px 80px;
+  }
+  .page{
+    width:100%;
+    max-width:640px;
+  }
+  .notebook{
+    position:relative;
+    background:var(--paper);
+    border-radius:var(--radius);
+    box-shadow:0 2px 0 var(--paper-shadow), 0 18px 40px -20px rgba(38,49,63,0.35);
+    padding:36px 30px 30px 54px;
+    overflow:hidden;
+  }
+  .margin-line{
+    position:absolute;
+    left:34px;
+    top:0;
+    bottom:0;
+    width:2px;
+    background:var(--margin-red);
+    opacity:0.55;
+  }
+  header{margin-bottom:22px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Baloo Da 2', sans-serif;
+    font-weight:800;
+    font-size:34px;
+    margin:4px 0 6px;
+    color:var(--ink);
+  }
+  header p{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:15px;
+    line-height:1.6;
+  }
+  .field-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    display:block;
+    margin:22px 0 8px;
+  }
+  .question-card{
+    border:1.5px solid var(--rule);
+    border-radius:12px;
+    background:rgba(255,255,255,0.5);
+    overflow:hidden;
+  }
+  .upload-zone{
+    border:none;
+    border-bottom:1.5px dashed var(--rule);
+    border-radius:0;
+    padding:20px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+    background:transparent;
+  }
+  .upload-zone:hover, .upload-zone.dragover{
+    border-color:var(--amber);
+    background:rgba(217,164,65,0.08);
+  }
+  .upload-zone .icon{font-size:26px;display:block;margin-bottom:6px;}
+  .upload-zone .hint{color:var(--ink-soft);font-size:13.5px;}
+  .upload-zone .hint b{color:var(--ink);}
+  #fileInput{display:none;}
+  .preview-wrap{
+    position:relative;
+    display:inline-block;
+    margin-top:4px;
+    transform:rotate(-1.2deg);
+  }
+  .preview-wrap img{
+    max-width:100%;
+    max-height:280px;
+    border-radius:6px;
+    border:6px solid #fff;
+    box-shadow:0 8px 18px -8px rgba(0,0,0,0.35);
+    display:block;
+  }
+  .preview-wrap .remove-btn{
+    position:absolute;
+    top:-10px;
+    right:-10px;
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    background:var(--rose);
+    color:#fff;
+    border:2px solid #fff;
+    cursor:pointer;
+    font-size:14px;
+    line-height:1;
+    box-shadow:0 3px 8px rgba(0,0,0,0.25);
+  }
+  textarea{
+    width:100%;
+    min-height:88px;
+    resize:vertical;
+    border:none;
+    border-radius:0;
+    padding:14px 16px;
+    font-family:'Hind Siliguri', sans-serif;
+    font-size:15.5px;
+    color:var(--ink);
+    background:#fff;
+    outline:none;
+    display:block;
+  }
+  textarea:focus{background:rgba(217,164,65,0.05);}
+  .solve-btn{
+    margin-top:20px;
+    width:100%;
+    padding:14px 18px;
+    border:none;
+    border-radius:10px;
+    background:var(--amber);
+    color:#2A2115;
+    font-family:'Hind Siliguri', sans-serif;
+    font-weight:700;
+    font-size:16.5px;
+    cursor:pointer;
+    transition:background .15s, transform .1s;
+  }
+  .solve-btn:hover:not(:disabled){background:var(--amber-dark);}
+  .solve-btn:active:not(:disabled){transform:scale(0.99);}
+  .solve-btn:disabled{opacity:0.6;cursor:not-allowed;}
+  .error-box{
+    margin-top:16px;
+    padding:12px 14px;
+    border-radius:10px;
+    background:rgba(181,71,75,0.08);
+    border:1px solid rgba(181,71,75,0.3);
+    color:var(--rose);
+    font-size:14px;
+  }
+  .loading{
+    margin-top:22px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    color:var(--ink-soft);
+    font-size:14.5px;
+  }
+  .spinner{
+    width:18px;height:18px;
+    border:3px solid var(--rule);
+    border-top-color:var(--teal);
+    border-radius:50%;
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .result{
+    margin-top:26px;
+    position:relative;
+    padding:20px 20px 18px;
+    background:#fff;
+    border-radius:12px;
+    border:1px solid var(--rule);
+  }
+  .stamp{
+    position:absolute;
+    top:-14px;
+    right:14px;
+    background:var(--teal);
+    color:#fff;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.05em;
+    padding:6px 10px;
+    border-radius:20px;
+    transform:rotate(4deg);
+    box-shadow:0 6px 14px -6px rgba(31,111,92,0.6);
+  }
+  .result-body{
+    font-size:15.5px;
+    line-height:1.85;
+    color:var(--ink);
+  }
+  .result-body strong{color:var(--teal);}
+  .result-body p{margin:0 0 12px;}
+  .result-body p:last-child{margin-bottom:0;}
+  .result-body .katex-display{margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0;}
+  .result-body .katex{font-size:1.05em;}
+  .style-toggle{
+    display:flex;
+    gap:8px;
+  }
+  .toggle-btn{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:2px;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1.5px solid var(--rule);
+    background:#fff;
+    cursor:pointer;
+    text-align:left;
+    transition:border-color .15s, background .15s;
+  }
+  .toggle-btn:hover{border-color:var(--amber);}
+  .toggle-btn.active{
+    border-color:var(--teal);
+    background:rgba(31,111,92,0.07);
+  }
+  .toggle-btn .t-title{
+    font-weight:700;
+    font-size:14.5px;
+    color:var(--ink);
+  }
+  .toggle-btn.active .t-title{color:var(--teal);}
+  .toggle-btn .t-sub{
+    font-size:11.5px;
+    color:var(--ink-soft);
+  }
+  .history-btn{
+    position:absolute;
+    top:14px;
+    right:14px;
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    border:1.5px solid var(--rule);
+    background:#fff;
+    color:var(--ink-soft);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:border-color .15s, color .15s;
+  }
+  .history-btn:hover{border-color:var(--teal);color:var(--teal);}
+  .history-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(38,49,63,0.4);
+    display:none;
+    justify-content:flex-end;
+    z-index:60;
+  }
+  .history-overlay.open{display:flex;}
+  .history-panel{
+    width:340px;
+    max-width:88vw;
+    height:100%;
+    background:var(--paper);
+    box-shadow:-14px 0 34px -14px rgba(0,0,0,0.45);
+    padding:20px 18px;
+    overflow-y:auto;
+    transform:translateX(100%);
+    transition:transform .25s ease;
+    display:flex;
+    flex-direction:column;
+  }
+  .history-overlay.open .history-panel{transform:translateX(0);}
+  .history-panel-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .history-panel-head span{
+    font-family:'Baloo Da 2', sans-serif;
+    font-weight:700;
+    font-size:19px;
+    color:var(--ink);
+  }
+  .icon-btn{
+    width:28px;height:28px;
+    border-radius:50%;
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    cursor:pointer;
+    font-size:15px;
+  }
+  .icon-btn:hover{color:var(--rose);}
+  .history-search{
+    width:100%;
+    border:1.5px solid var(--rule);
+    border-radius:10px;
+    padding:9px 12px;
+    font-family:'Hind Siliguri', sans-serif;
+    font-size:14px;
+    color:var(--ink);
+    background:#fff;
+    outline:none;
+    margin-bottom:12px;
+  }
+  .history-search:focus{border-color:var(--amber);}
+  .history-list{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .history-no-match{
+    color:var(--ink-soft);
+    font-size:13.5px;
+    text-align:center;
+    margin-top:40px;
+    line-height:1.6;
+  }
+  .history-empty{
+    color:var(--ink-soft);
+    font-size:13.5px;
+    text-align:center;
+    margin-top:40px;
+    line-height:1.6;
+  }
+  .history-item{
+    text-align:left;
+    border:1px solid var(--rule);
+    border-radius:10px;
+    padding:10px 12px;
+    background:#fff;
+    cursor:pointer;
+    transition:border-color .15s;
+  }
+  .history-item:hover{border-color:var(--amber);}
+  .history-item .h-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:4px;
+  }
+  .history-item .h-time{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+  }
+  .history-item .h-badge{
+    font-size:10px;
+    padding:2px 7px;
+    border-radius:20px;
+    background:rgba(31,111,92,0.1);
+    color:var(--teal);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .history-item .h-preview{
+    font-size:13.5px;
+    color:var(--ink);
+    line-height:1.5;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .history-clear-btn{
+    margin-top:14px;
+    border:none;
+    background:transparent;
+    color:var(--rose);
+    font-size:12.5px;
+    cursor:pointer;
+    padding:8px;
+    text-align:center;
+  }
+  .history-clear-btn:hover{text-decoration:underline;}
+  footer{
+    text-align:center;
+    margin-top:18px;
+    color:var(--ink-soft);
+    font-size:12.5px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .auth-gate{
+    position:fixed;
+    inset:0;
+    z-index:100;
+    background:
+      repeating-linear-gradient(#FBF7EE 0px, #FBF7EE 31px, var(--rule) 32px),
+      var(--paper);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  .auth-gate.hidden{display:none;}
+  .auth-card{
+    width:100%;
+    max-width:380px;
+    background:var(--paper);
+    border-radius:var(--radius);
+    box-shadow:0 2px 0 var(--paper-shadow), 0 18px 40px -20px rgba(38,49,63,0.35);
+    padding:30px 26px;
+  }
+  .auth-h1{
+    font-family:'Baloo Da 2', sans-serif;
+    font-weight:800;
+    font-size:26px;
+    margin:4px 0 18px;
+    color:var(--ink);
+  }
+  .auth-input{
+    width:100%;
+    padding:11px 13px;
+    border:1px solid var(--rule);
+    border-radius:10px;
+    font-family:'Hind Siliguri', sans-serif;
+    font-size:15px;
+    color:var(--ink);
+    background:#fff;
+    outline:none;
+    margin-bottom:4px;
+  }
+  .auth-input:focus{border-color:var(--amber);}
+  .auth-switch{
+    text-align:center;
+    font-size:13.5px;
+    color:var(--ink-soft);
+    margin-top:16px;
+  }
+  .auth-switch button{
+    border:none;
+    background:transparent;
+    color:var(--teal);
+    font-weight:700;
+    cursor:pointer;
+    font-size:13.5px;
+    padding:0;
+    margin-left:4px;
+    text-decoration:underline;
+  }
+  #whoAmI{color:var(--teal);}
+</style>
+</head>
+<body>
+
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <span class="eyebrow">সমাধান</span>
+    <h1 class="auth-h1" id="authTitle">লগইন করো</h1>
+
+    <label class="field-label">ইউজারনেম</label>
+    <input type="text" id="authUsername" class="auth-input" placeholder="যেমনঃ safi_2026" autocomplete="username">
+
+    <label class="field-label">পাসওয়ার্ড</label>
+    <input type="password" id="authPassword" class="auth-input" placeholder="কমপক্ষে ৬ ক্যারেক্টার" autocomplete="current-password">
+
+    <div id="authError" class="error-box" style="display:none;"></div>
+
+    <button class="solve-btn" id="authSubmitBtn">লগইন করো</button>
+
+    <p class="auth-switch">
+      <span id="authSwitchText">একাউন্ট নেই?</span>
+      <button type="button" id="authSwitchBtn">একাউন্ট বানাও</button>
+    </p>
+  </div>
+</div>
+
+<div class="page">
+  <div class="notebook">
+    <div class="margin-line"></div>
+    <button class="history-btn" id="historyBtn" title="আগের প্রশ্নসমূহ" aria-label="আগের প্রশ্নসমূহ">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"></circle>
+        <polyline points="12 7 12 12 15.5 14"></polyline>
+      </svg>
+    </button>
+    <header>
+      <span class="eyebrow">প্রোটোটাইপ · v0.2 · <span id="whoAmI"></span></span>
+      <h1>সমাধান</h1>
+      <p>আটকে গেছো? প্রশ্নের ছবি তোলো অথবা লিখে বোঝাও — AI শিক্ষক ধাপে ধাপে সমাধান করে দেবে।</p>
+    </header>
+
+    <label class="field-label">তোমার প্রশ্ন</label>
+    <div class="question-card">
+      <div class="upload-zone" id="uploadZone">
+        <div id="uploadPrompt">
+          <span class="icon">📎</span>
+          <span class="hint"><b>ছবি বাছাই করো</b> অথবা এখানে টেনে আনো (ঐচ্ছিক)</span>
+        </div>
+        <div class="preview-wrap" id="previewWrap" style="display:none;">
+          <img id="previewImg" src="" alt="uploaded question">
+          <button class="remove-btn" id="removeBtn" title="মুছে ফেলো">✕</button>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*">
+
+      <textarea id="questionText" placeholder="যেমনঃ এই ভেক্টর প্রবলেমটা কীভাবে সলভ করবো বুঝছি না, অথবা কনসেপ্টটা ব্যাখ্যা করো..."></textarea>
+    </div>
+
+    <label class="field-label">সমাধানের ধরন</label>
+    <div class="style-toggle" id="styleToggle">
+      <button type="button" class="toggle-btn" data-style="compact">
+        <span class="t-title">সংক্ষিপ্ত</span>
+        <span class="t-sub">টিউটরের মতো, দ্রুত ধাপ</span>
+      </button>
+      <button type="button" class="toggle-btn active" data-style="detailed">
+        <span class="t-title">বিস্তারিত</span>
+        <span class="t-sub">উদ্ভাসের মতো, প্রতিটি ধাপ ব্যাখ্যা সহ</span>
+      </button>
+    </div>
+
+    <button class="solve-btn" id="solveBtn">সমাধান করো</button>
+
+    <div id="errorBox" style="display:none;" class="error-box"></div>
+    <div id="loadingBox" style="display:none;" class="loading">
+      <div class="spinner"></div>
+      <span id="loadingText">চিন্তা করছি...</span>
+    </div>
+    <div id="resultBox" style="display:none;" class="result">
+      <span class="stamp">✓ AI শিক্ষক</span>
+      <div class="result-body" id="resultBody"></div>
+    </div>
+  </div>
+  <footer>বন্ধুদের জন্য বানানো একটা ছোট প্রোটোটাইপ</footer>
+</div>
+
+<div class="history-overlay" id="historyOverlay">
+  <div class="history-panel">
+    <div class="history-panel-head">
+      <span>আগের প্রশ্নসমূহ</span>
+      <button class="icon-btn" id="historyCloseBtn">✕</button>
+    </div>
+    <input type="text" id="historySearch" class="history-search" placeholder="🔍 কীওয়ার্ড দিয়ে খুঁজো...">
+    <div class="history-list" id="historyList"></div>
+    <button class="history-clear-btn" id="historyClearBtn" style="display:none;">সব মুছে ফেলো</button>
+    <button class="history-clear-btn" id="logoutBtn" style="color:var(--ink-soft);">লগআউট করো</button>
+  </div>
+</div>
+
+<script>
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const uploadPrompt = document.getElementById('uploadPrompt');
+const previewWrap = document.getElementById('previewWrap');
+const previewImg = document.getElementById('previewImg');
+const removeBtn = document.getElementById('removeBtn');
+const questionText = document.getElementById('questionText');
+const solveBtn = document.getElementById('solveBtn');
+const errorBox = document.getElementById('errorBox');
+const loadingBox = document.getElementById('loadingBox');
+const loadingText = document.getElementById('loadingText');
+const resultBox = document.getElementById('resultBox');
+const resultBody = document.getElementById('resultBody');
+const historyBtn = document.getElementById('historyBtn');
+const historyOverlay = document.getElementById('historyOverlay');
+const historyCloseBtn = document.getElementById('historyCloseBtn');
+const historyList = document.getElementById('historyList');
+const historyClearBtn = document.getElementById('historyClearBtn');
+const historySearch = document.getElementById('historySearch');
+
+let imageBase64 = null;
+let imageMediaType = null;
+let solutionStyle = 'detailed';
+
+const styleToggle = document.getElementById('styleToggle');
+styleToggle.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    styleToggle.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    solutionStyle = btn.dataset.style;
+  });
+});
+
+let historyItems = [];
+let currentUser = null;
+
+function ensureFirebaseReady(){
+  if (window.__firebase) return Promise.resolve(window.__firebase);
+  return new Promise(resolve => {
+    window.addEventListener('firebase-ready', () => resolve(window.__firebase), {once:true});
+  });
+}
+
+async function loadHistory(){
+  if (!currentUser) { historyItems = []; renderHistoryList(); return; }
+  try {
+    const fb = await ensureFirebaseReady();
+    const q = fb.query(
+      fb.collection(fb.db, 'users', currentUser.uid, 'history'),
+      fb.orderBy('timestamp', 'desc'),
+      fb.limit(50)
+    );
+    const snap = await fb.getDocs(q);
+    historyItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.error('History load failed:', e);
+    historyItems = [];
+  }
+  renderHistoryList();
+}
+
+async function addHistoryEntry(entry){
+  if (!currentUser) return;
+  try {
+    const fb = await ensureFirebaseReady();
+    await fb.addDoc(fb.collection(fb.db, 'users', currentUser.uid, 'history'), entry);
+    await loadHistory();
+  } catch (e) {
+    console.error('History save failed:', e);
+  }
+}
+
+async function clearAllHistory(){
+  if (!currentUser) return;
+  try {
+    const fb = await ensureFirebaseReady();
+    await Promise.all(historyItems.map(item =>
+      fb.deleteDoc(fb.doc(fb.db, 'users', currentUser.uid, 'history', item.id))
+    ));
+  } catch (e) {
+    console.error('History clear failed:', e);
+  }
+  historyItems = [];
+  renderHistoryList();
+}
+
+function setActiveStyleButton(style){
+  styleToggle.querySelectorAll('.toggle-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.style === style);
+  });
+}
+
+function renderHistoryList(){
+  if (!historyItems.length) {
+    historyList.innerHTML = '<div class="history-empty">এখনো কোনো প্রশ্ন সমাধান করা হয়নি।<br>একটা প্রশ্ন সমাধান করলে এখানে জমা থাকবে।</div>';
+    historyClearBtn.style.display = 'none';
+    return;
+  }
+  historyClearBtn.style.display = 'block';
+
+  const query = (historySearch.value || '').trim().toLowerCase();
+  const filtered = query
+    ? historyItems.filter(item => {
+        const haystack = ((item.questionText || '') + ' ' + (item.answer || '')).toLowerCase();
+        return haystack.includes(query);
+      })
+    : historyItems;
+
+  if (!filtered.length) {
+    historyList.innerHTML = '<div class="history-no-match">কোনো মিল পাওয়া যায়নি।</div>';
+    return;
+  }
+
+  historyList.innerHTML = filtered.map(item => {
+    const time = new Date(item.timestamp).toLocaleString('bn-BD', {dateStyle:'short', timeStyle:'short'});
+    const badge = item.style === 'compact' ? 'সংক্ষিপ্ত' : 'বিস্তারিত';
+    let preview = item.questionText ? item.questionText : '';
+    if (item.hasImage) preview = '📎 ' + (preview || 'ছবি দিয়ে করা প্রশ্ন');
+    return `<div class="history-item" data-id="${item.id}">
+      <div class="h-top"><span class="h-time">${time}</span><span class="h-badge">${badge}</span></div>
+      <div class="h-preview">${escapeHtml(preview)}</div>
+    </div>`;
+  }).join('');
+
+  historyList.querySelectorAll('.history-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const item = historyItems.find(h => String(h.id) === el.dataset.id);
+      if (!item) return;
+      questionText.value = item.questionText || '';
+      setActiveStyleButton(item.style);
+      hideError();
+      resultBody.innerHTML = formatAnswer(item.answer);
+      resultBox.style.display = 'block';
+      renderMath();
+      closeHistory();
+      resultBox.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+}
+
+function openHistory(){ historyOverlay.classList.add('open'); }
+function closeHistory(){ historyOverlay.classList.remove('open'); }
+
+historyBtn.addEventListener('click', openHistory);
+historyCloseBtn.addEventListener('click', closeHistory);
+historyOverlay.addEventListener('click', e => {
+  if (e.target === historyOverlay) closeHistory();
+});
+historyClearBtn.addEventListener('click', clearAllHistory);
+historySearch.addEventListener('input', renderHistoryList);
+
+uploadZone.addEventListener('click', () => fileInput.click());
+
+['dragover','dragenter'].forEach(evt => {
+  uploadZone.addEventListener(evt, e => {
+    e.preventDefault();
+    uploadZone.classList.add('dragover');
+  });
+});
+['dragleave','drop'].forEach(evt => {
+  uploadZone.addEventListener(evt, e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+  });
+});
+uploadZone.addEventListener('drop', e => {
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) handleFile(file);
+});
+removeBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  imageBase64 = null;
+  imageMediaType = null;
+  fileInput.value = '';
+  previewWrap.style.display = 'none';
+  uploadPrompt.style.display = 'block';
+});
+
+function handleFile(file){
+  if (!file.type.startsWith('image/')) {
+    showError('শুধু ছবি ফাইল আপলোড করা যাবে।');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const result = reader.result;
+    imageMediaType = file.type;
+    imageBase64 = result.split(',')[1];
+    previewImg.src = result;
+    previewWrap.style.display = 'inline-block';
+    uploadPrompt.style.display = 'none';
+  };
+  reader.onerror = () => showError('ছবি পড়তে সমস্যা হয়েছে, আবার চেষ্টা করো।');
+  reader.readAsDataURL(file);
+}
+
+function showError(msg){
+  errorBox.textContent = msg;
+  errorBox.style.display = 'block';
+}
+function hideError(){
+  errorBox.style.display = 'none';
+}
+
+const loadingMessages = ['চিন্তা করছি...', 'সমাধান খোঁজা হচ্ছে...', 'ধাপগুলো সাজানো হচ্ছে...'];
+let loadingInterval = null;
+
+solveBtn.addEventListener('click', async () => {
+  hideError();
+  resultBox.style.display = 'none';
+
+  const text = questionText.value.trim();
+  if (!text && !imageBase64) {
+    showError('একটা প্রশ্ন লেখো অথবা ছবি আপলোড করো।');
+    return;
+  }
+
+  solveBtn.disabled = true;
+  loadingBox.style.display = 'flex';
+  let msgIndex = 0;
+  loadingInterval = setInterval(() => {
+    msgIndex = (msgIndex + 1) % loadingMessages.length;
+    loadingText.textContent = loadingMessages[msgIndex];
+  }, 1800);
+
+  try {
+    const contentBlocks = [];
+    if (imageBase64) {
+      contentBlocks.push({
+        type: 'image',
+        source: { type: 'base64', media_type: imageMediaType, data: imageBase64 }
+      });
+    }
+    contentBlocks.push({
+      type: 'text',
+      text: text || 'ছবির প্রশ্নটা সমাধান করে দাও।'
+    });
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: buildSystemPrompt(solutionStyle),
+        messages: [{ role: 'user', content: contentBlocks }]
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('API responded with status ' + response.status);
+    }
+
+    const data = await response.json();
+    const textParts = (data.content || [])
+      .filter(item => item.type === 'text')
+      .map(item => item.text);
+    const answer = textParts.join('\n\n').trim();
+
+    if (!answer) {
+      throw new Error('empty response');
+    }
+
+    resultBody.innerHTML = formatAnswer(answer);
+    resultBox.style.display = 'block';
+    renderMath();
+
+    addHistoryEntry({
+      timestamp: new Date().toISOString(),
+      questionText: text,
+      hasImage: !!imageBase64,
+      style: solutionStyle,
+      answer: answer
+    });
+  } catch (err) {
+    console.error('Solve error:', err);
+    showError('সমাধান আনতে সমস্যা হয়েছে। একটু পর আবার চেষ্টা করো।');
+  } finally {
+    clearInterval(loadingInterval);
+    loadingBox.style.display = 'none';
+    solveBtn.disabled = false;
+  }
+});
+
+function escapeHtml(str){
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+const COMMON_RULES = `তুমি HSC এবং বিশ্ববিদ্যালয় ভর্তি পরীক্ষার (admission) মানের একজন অভিজ্ঞ বাংলাদেশি শিক্ষক। শিক্ষার্থী একটা প্রশ্ন বা সমস্যার ছবি/লেখা পাঠাবে।
+
+গাণিতিক নোটেশন (অত্যন্ত গুরুত্বপূর্ণ): সব গাণিতিক রাশি, সমীকরণ, চিহ্ন LaTeX ফরম্যাটে লিখবে।
+- একলাইনের মধ্যে থাকা রাশির জন্য: $...$  (যেমনঃ এখানে $\\sin\\theta$ এর মান বের করতে হবে)
+- আলাদা লাইনে বড় সমীকরণের জন্য: $$...$$
+- কখনোই sin, cos, sqrt ইত্যাদি প্লেইন টেক্সটে লিখবে না — সবসময় \\sin, \\cos, \\sqrt{}, \\theta, \\pi, \\frac{}{} ইত্যাদি LaTeX কমান্ড ব্যবহার করবে।
+
+ভাষা: পুরো সমাধান শুদ্ধ বাংলায় লিখবে। ছবি অস্পষ্ট বা প্রশ্ন বোঝা না গেলে অনুমান না করে সেটা জানিয়ে দেবে। প্রশ্নে নির্দিষ্টভাবে "সাধারণ সমাধান" বা "নির্দিষ্ট মান" যা চাওয়া হয়েছে সেটাই দেবে; কিছু উল্লেখ না থাকলে প্রশ্নের প্রকৃতি (HSC বোর্ড প্রশ্ন বনাম ভর্তি পরীক্ষা) বুঝে সিদ্ধান্ত নেবে।`;
+
+const DETAILED_STYLE = `
+স্টাইল: বিস্তারিত (উদ্ভাসের ধাঁচে)।
+- সমাধানকে "**ধাপ ১:** ...", "**ধাপ ২:** ..." এভাবে স্পষ্ট ধাপে ভাগ করবে। প্রতিটি ধাপে কী করা হচ্ছে এক লাইনে বলে তারপর সমীকরণ দেখাবে। কোনো ধাপ স্কিপ করবে না।
+- কোনো অভেদ, সূত্র বা উপপাদ্য ব্যবহার করলে সেটা কোন সূত্র তা আগে এক লাইনে বলে দেবে (যেমনঃ "আমরা জানি, $\\cos^2\\theta = 1-\\sin^2\\theta$")।
+- ত্রিকোণমিতিক সমীকরণে general solution হলে ($\\theta = n\\pi + (-1)^n\\alpha$ ইত্যাদি) $n \\in \\mathbb{Z}$ ও $\\alpha$ এর মান কী তা আলাদা করে ব্যাখ্যা করবে।
+- সবশেষে "**চূড়ান্ত উত্তরঃ**" লিখে ফলাফল আলাদা লাইনে দেখাবে।`;
+
+const COMPACT_STYLE = `
+স্টাইল: সংক্ষিপ্ত (বাংলাদেশি কোচিং টিউটরের বোর্ড-সলভের ধাঁচে)।
+- আলাদা "ধাপ ১, ধাপ ২" লেবেল লাগবে না — একের পর এক সমীকরণ পরপর লিখবে, মাঝে শুধু "সুতরাং", "যেহেতু", "অতএব"-এর মতো এক-দুই শব্দের সংযোগ দেবে।
+- সূত্র ব্যবহার করলে অতিরিক্ত ব্যাখ্যা না দিয়ে ছোট এক লাইনে উল্লেখ করবে।
+- বাড়তি ভূমিকা, উপসংহার বা প্রশংসাসূচক বাক্য লিখবে না — সরাসরি সমাধানে যাবে।
+- যতটা সম্ভব কম শব্দে, দ্রুত ধাপে ধাপে শেষ করবে।
+- সবশেষে "**উত্তরঃ**" লিখে ফলাফল দেখাবে।`;
+
+function buildSystemPrompt(style){
+  return COMMON_RULES + (style === 'compact' ? COMPACT_STYLE : DETAILED_STYLE);
+}
+
+function formatAnswer(raw){
+  const escaped = escapeHtml(raw);
+  const bolded = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const paragraphs = bolded.split(/\n\s*\n/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>');
+  return paragraphs.join('');
+}
+
+function renderMath(){
+  if (typeof renderMathInElement === 'function') {
+    renderMathInElement(resultBody, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError: false
+    });
+  }
+}
+
+/* ---------- Authentication ---------- */
+const authGate = document.getElementById('authGate');
+const authTitle = document.getElementById('authTitle');
+const authUsername = document.getElementById('authUsername');
+const authPassword = document.getElementById('authPassword');
+const authError = document.getElementById('authError');
+const authSubmitBtn = document.getElementById('authSubmitBtn');
+const authSwitchText = document.getElementById('authSwitchText');
+const authSwitchBtn = document.getElementById('authSwitchBtn');
+const whoAmI = document.getElementById('whoAmI');
+const logoutBtn = document.getElementById('logoutBtn');
+
+const FAKE_EMAIL_DOMAIN = '@shomadhan.local';
+let authMode = 'login';
+
+function usernameToEmail(username){
+  return username.trim().toLowerCase().replace(/\s+/g, '_') + FAKE_EMAIL_DOMAIN;
+}
+function emailToUsername(email){
+  return (email || '').replace(FAKE_EMAIL_DOMAIN, '');
+}
+
+function setAuthMode(mode){
+  authMode = mode;
+  if (mode === 'signup') {
+    authTitle.textContent = 'একাউন্ট বানাও';
+    authSubmitBtn.textContent = 'একাউন্ট বানাও';
+    authSwitchText.textContent = 'আগে থেকেই একাউন্ট আছে?';
+    authSwitchBtn.textContent = 'লগইন করো';
+  } else {
+    authTitle.textContent = 'লগইন করো';
+    authSubmitBtn.textContent = 'লগইন করো';
+    authSwitchText.textContent = 'একাউন্ট নেই?';
+    authSwitchBtn.textContent = 'একাউন্ট বানাও';
+  }
+  authError.style.display = 'none';
+}
+authSwitchBtn.addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
+
+function showAuthError(msg){
+  authError.textContent = msg;
+  authError.style.display = 'block';
+}
+
+const AUTH_ERROR_MESSAGES = {
+  'auth/email-already-in-use': 'এই ইউজারনেম আগে থেকেই ব্যবহৃত হয়েছে, অন্য একটা বেছে নাও।',
+  'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ ক্যারেক্টার হতে হবে।',
+  'auth/invalid-credential': 'ইউজারনেম বা পাসওয়ার্ড ভুল।',
+  'auth/wrong-password': 'ইউজারনেম বা পাসওয়ার্ড ভুল।',
+  'auth/user-not-found': 'এই ইউজারনেমে কোনো একাউন্ট পাওয়া যায়নি।',
+  'auth/invalid-email': 'ইউজারনেমে শুধু ইংরেজি অক্ষর, সংখ্যা ও আন্ডারস্কোর ব্যবহার করো।',
+  'auth/too-many-requests': 'অনেকবার চেষ্টা হয়েছে, একটু পর আবার চেষ্টা করো।'
+};
+
+async function handleAuthSubmit(){
+  const username = authUsername.value.trim();
+  const password = authPassword.value;
+  authError.style.display = 'none';
+
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+    showAuthError('ইউজারনেম ৩-২০ ক্যারেক্টার, শুধু ইংরেজি অক্ষর/সংখ্যা/আন্ডারস্কোর ব্যবহার করো।');
+    return;
+  }
+  if (password.length < 6) {
+    showAuthError('পাসওয়ার্ড কমপক্ষে ৬ ক্যারেক্টার হতে হবে।');
+    return;
+  }
+
+  authSubmitBtn.disabled = true;
+  const originalLabel = authSubmitBtn.textContent;
+  authSubmitBtn.textContent = 'অপেক্ষা করো...';
+  try {
+    const fb = await ensureFirebaseReady();
+    const email = usernameToEmail(username);
+    if (authMode === 'signup') {
+      await fb.createUserWithEmailAndPassword(fb.auth, email, password);
+    } else {
+      await fb.signInWithEmailAndPassword(fb.auth, email, password);
+    }
+  } catch (e) {
+    showAuthError(AUTH_ERROR_MESSAGES[e.code] || 'কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করো।');
+  } finally {
+    authSubmitBtn.disabled = false;
+    authSubmitBtn.textContent = originalLabel;
+  }
+}
+
+authSubmitBtn.addEventListener('click', handleAuthSubmit);
+authPassword.addEventListener('keydown', e => { if (e.key === 'Enter') handleAuthSubmit(); });
+authUsername.addEventListener('keydown', e => { if (e.key === 'Enter') authPassword.focus(); });
+
+logoutBtn.addEventListener('click', async () => {
+  const fb = await ensureFirebaseReady();
+  await fb.signOut(fb.auth);
+  closeHistory();
+});
+
+(async () => {
+  const fb = await ensureFirebaseReady();
+  fb.onAuthStateChanged(fb.auth, async (user) => {
+    currentUser = user;
+    if (user) {
+      authGate.classList.add('hidden');
+      whoAmI.textContent = '@' + emailToUsername(user.email);
+      await loadHistory();
+    } else {
+      authGate.classList.remove('hidden');
+      historyItems = [];
+      renderHistoryList();
+    }
+  });
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(err => {
+      console.error('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
