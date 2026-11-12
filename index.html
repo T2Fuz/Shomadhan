@@ -853,12 +853,17 @@ solveBtn.addEventListener('click', async () => {
       })
     });
 
+    let data = null;
+    try { data = await response.json(); } catch (e) { /* not JSON */ }
+
     if (!response.ok) {
-      throw new Error('API responded with status ' + response.status);
+      const err = new Error('API responded with status ' + response.status);
+      err.status = response.status;
+      err.serverMessage = data && data.error ? data.error : '';
+      throw err;
     }
 
-    const data = await response.json();
-    const answer = (data.answer || '').trim();
+    const answer = ((data && data.answer) || '').trim();
 
     if (!answer) {
       throw new Error('empty response');
@@ -877,7 +882,12 @@ solveBtn.addEventListener('click', async () => {
     });
   } catch (err) {
     console.error('Solve error:', err);
-    showError('সমাধান আনতে সমস্যা হয়েছে। একটু পর আবার চেষ্টা করো।');
+    let msg = 'সমাধান আনতে সমস্যা হয়েছে। একটু পর আবার চেষ্টা করো।';
+    if (err.status === 404) msg = 'সার্ভারের সমাধান-ফাংশন খুঁজে পাওয়া যাচ্ছে না (404)।';
+    else if (err.status === 413) msg = 'ছবিটা অনেক বড়। ছোট ছবি দিয়ে আবার চেষ্টা করো।';
+    else if (err.status === 429) msg = err.serverMessage || 'ফ্রি কোটা শেষ, কিছুক্ষণ পর আবার চেষ্টা করো।';
+    else if (err.status) msg += ' (কোড ' + err.status + (err.serverMessage ? ': ' + err.serverMessage : '') + ')';
+    showError(msg);
   } finally {
     clearInterval(loadingInterval);
     loadingBox.style.display = 'none';
