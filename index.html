@@ -513,6 +513,12 @@
     text-decoration:underline;
   }
   #whoAmI{color:var(--teal);}
+  .result-note{margin-top:14px;padding-top:10px;border-top:1px dashed var(--rule);font-size:12.5px;color:var(--ink-soft);line-height:1.6;}
+  .q-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 8px;}
+  .new-q-btn{border:1.5px solid var(--rule);background:#fff;color:var(--teal);font-family:'Hind Siliguri',sans-serif;font-weight:700;font-size:13.5px;padding:5px 12px;border-radius:20px;cursor:pointer;transition:border-color .15s,background .15s;}
+  .new-q-btn:hover{border-color:var(--teal);background:rgba(31,111,92,0.07);}
+  .new-q-wide{width:100%;margin-top:16px;padding:11px 14px;border:1.5px solid var(--teal);background:transparent;color:var(--teal);font-family:'Hind Siliguri',sans-serif;font-weight:700;font-size:15px;border-radius:10px;cursor:pointer;}
+  .new-q-wide:hover{background:rgba(31,111,92,0.07);}
 </style>
 </head>
 <body>
@@ -554,7 +560,7 @@
       <p>আটকে গেছো? প্রশ্নের ছবি তোলো অথবা লিখে বোঝাও — AI শিক্ষক ধাপে ধাপে সমাধান করে দেবে।</p>
     </header>
 
-    <label class="field-label">তোমার প্রশ্ন</label>
+    <div class="q-head"><label class="field-label" style="margin:0">তোমার প্রশ্ন</label><button type="button" class="new-q-btn" id="newQBtn">+ নতুন প্রশ্ন</button></div>
     <div class="question-card">
       <div class="upload-zone" id="uploadZone">
         <div id="uploadPrompt">
@@ -593,6 +599,8 @@
     <div id="resultBox" style="display:none;" class="result">
       <span class="stamp">✓ AI শিক্ষক</span>
       <div class="result-body" id="resultBody"></div>
+      <button type="button" class="new-q-wide" id="newQBtn2">নতুন প্রশ্ন করো</button>
+      <div class="result-note">AI ভুল করতে পারে। উত্তরে সন্দেহ হলে বইয়ের সাথে মিলিয়ে দেখো বা শিক্ষককে জিজ্ঞেস করো।</div>
     </div>
   </div>
   <footer>বন্ধুদের জন্য বানানো একটা ছোট প্রোটোটাইপ</footer>
@@ -823,6 +831,8 @@ function hideError(){
 const loadingMessages = ['চিন্তা করছি...', 'সমাধান খোঁজা হচ্ছে...', 'ধাপগুলো সাজানো হচ্ছে...'];
 let loadingInterval = null;
 
+let solveRunId = 0;
+
 solveBtn.addEventListener('click', async () => {
   hideError();
   resultBox.style.display = 'none';
@@ -833,6 +843,7 @@ solveBtn.addEventListener('click', async () => {
     return;
   }
 
+  const runId = ++solveRunId;
   solveBtn.disabled = true;
   loadingBox.style.display = 'flex';
   let msgIndex = 0;
@@ -849,7 +860,7 @@ solveBtn.addEventListener('click', async () => {
         text: text,
         imageBase64: imageBase64,
         imageMediaType: imageMediaType,
-        systemPrompt: buildSystemPrompt(solutionStyle)
+        style: solutionStyle
       })
     });
 
@@ -869,6 +880,8 @@ solveBtn.addEventListener('click', async () => {
       throw new Error('empty response');
     }
 
+    if (runId !== solveRunId) return;
+
     resultBody.innerHTML = formatAnswer(answer);
     resultBox.style.display = 'block';
     renderMath();
@@ -881,6 +894,7 @@ solveBtn.addEventListener('click', async () => {
       answer: answer
     });
   } catch (err) {
+    if (runId !== solveRunId) return;
     console.error('Solve error:', err);
     let msg = 'সমাধান আনতে সমস্যা হয়েছে। একটু পর আবার চেষ্টা করো।';
     if (err.status === 404) msg = 'সার্ভারের সমাধান-ফাংশন খুঁজে পাওয়া যাচ্ছে না (404)।';
@@ -889,43 +903,38 @@ solveBtn.addEventListener('click', async () => {
     else if (err.status) msg += ' (কোড ' + err.status + (err.serverMessage ? ': ' + err.serverMessage : '') + ')';
     showError(msg);
   } finally {
-    clearInterval(loadingInterval);
-    loadingBox.style.display = 'none';
-    solveBtn.disabled = false;
+    if (runId === solveRunId) {
+      clearInterval(loadingInterval);
+      loadingBox.style.display = 'none';
+      solveBtn.disabled = false;
+    }
   }
 });
+
+function resetQuestion(){
+  solveRunId++;
+  clearInterval(loadingInterval);
+  loadingBox.style.display = 'none';
+  solveBtn.disabled = false;
+  imageBase64 = null;
+  imageMediaType = null;
+  fileInput.value = '';
+  previewWrap.style.display = 'none';
+  uploadPrompt.style.display = 'block';
+  questionText.value = '';
+  hideError();
+  resultBox.style.display = 'none';
+  resultBody.innerHTML = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  questionText.focus({ preventScroll: true });
+}
+document.getElementById('newQBtn').addEventListener('click', resetQuestion);
+document.getElementById('newQBtn2').addEventListener('click', resetQuestion);
 
 function escapeHtml(str){
   return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-const COMMON_RULES = `তুমি HSC এবং বিশ্ববিদ্যালয় ভর্তি পরীক্ষার (admission) মানের একজন অভিজ্ঞ বাংলাদেশি শিক্ষক। শিক্ষার্থী একটা প্রশ্ন বা সমস্যার ছবি/লেখা পাঠাবে।
-
-গাণিতিক নোটেশন (অত্যন্ত গুরুত্বপূর্ণ): সব গাণিতিক রাশি, সমীকরণ, চিহ্ন LaTeX ফরম্যাটে লিখবে।
-- একলাইনের মধ্যে থাকা রাশির জন্য: $...$  (যেমনঃ এখানে $\\sin\\theta$ এর মান বের করতে হবে)
-- আলাদা লাইনে বড় সমীকরণের জন্য: $$...$$
-- কখনোই sin, cos, sqrt ইত্যাদি প্লেইন টেক্সটে লিখবে না — সবসময় \\sin, \\cos, \\sqrt{}, \\theta, \\pi, \\frac{}{} ইত্যাদি LaTeX কমান্ড ব্যবহার করবে।
-
-ভাষা: পুরো সমাধান শুদ্ধ বাংলায় লিখবে। ছবি অস্পষ্ট বা প্রশ্ন বোঝা না গেলে অনুমান না করে সেটা জানিয়ে দেবে। প্রশ্নে নির্দিষ্টভাবে "সাধারণ সমাধান" বা "নির্দিষ্ট মান" যা চাওয়া হয়েছে সেটাই দেবে; কিছু উল্লেখ না থাকলে প্রশ্নের প্রকৃতি (HSC বোর্ড প্রশ্ন বনাম ভর্তি পরীক্ষা) বুঝে সিদ্ধান্ত নেবে।`;
-
-const DETAILED_STYLE = `
-স্টাইল: বিস্তারিত (উদ্ভাসের ধাঁচে)।
-- সমাধানকে "**ধাপ ১:** ...", "**ধাপ ২:** ..." এভাবে স্পষ্ট ধাপে ভাগ করবে। প্রতিটি ধাপে কী করা হচ্ছে এক লাইনে বলে তারপর সমীকরণ দেখাবে। কোনো ধাপ স্কিপ করবে না।
-- কোনো অভেদ, সূত্র বা উপপাদ্য ব্যবহার করলে সেটা কোন সূত্র তা আগে এক লাইনে বলে দেবে (যেমনঃ "আমরা জানি, $\\cos^2\\theta = 1-\\sin^2\\theta$")।
-- ত্রিকোণমিতিক সমীকরণে general solution হলে ($\\theta = n\\pi + (-1)^n\\alpha$ ইত্যাদি) $n \\in \\mathbb{Z}$ ও $\\alpha$ এর মান কী তা আলাদা করে ব্যাখ্যা করবে।
-- সবশেষে "**চূড়ান্ত উত্তরঃ**" লিখে ফলাফল আলাদা লাইনে দেখাবে।`;
-
-const COMPACT_STYLE = `
-স্টাইল: সংক্ষিপ্ত (বাংলাদেশি কোচিং টিউটরের বোর্ড-সলভের ধাঁচে)।
-- আলাদা "ধাপ ১, ধাপ ২" লেবেল লাগবে না — একের পর এক সমীকরণ পরপর লিখবে, মাঝে শুধু "সুতরাং", "যেহেতু", "অতএব"-এর মতো এক-দুই শব্দের সংযোগ দেবে।
-- সূত্র ব্যবহার করলে অতিরিক্ত ব্যাখ্যা না দিয়ে ছোট এক লাইনে উল্লেখ করবে।
-- বাড়তি ভূমিকা, উপসংহার বা প্রশংসাসূচক বাক্য লিখবে না — সরাসরি সমাধানে যাবে।
-- যতটা সম্ভব কম শব্দে, দ্রুত ধাপে ধাপে শেষ করবে।
-- সবশেষে "**উত্তরঃ**" লিখে ফলাফল দেখাবে।`;
-
-function buildSystemPrompt(style){
-  return COMMON_RULES + (style === 'compact' ? COMPACT_STYLE : DETAILED_STYLE);
-}
 
 function formatAnswer(raw){
   const escaped = escapeHtml(raw);

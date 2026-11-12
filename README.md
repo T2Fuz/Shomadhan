@@ -39,3 +39,7 @@ service cloud.firestore {
 - প্রতিটা ইউজারের প্রশ্ন-উত্তরের history Firestore-এ `users/{uid}/history` এ সেভ হয়, তাই যেকোনো ডিভাইস থেকে লগইন করলেই আগের history দেখা যাবে
 - প্রশ্ন সমাধানের অংশটা browser থেকে সরাসরি না গিয়ে `api/solve.js` (Vercel serverless function) এর মাধ্যমে Gemini API তে যায় — এভাবে আসল API key কখনো browser-এ প্রকাশ হয় না
 - `manifest.json` ও `service-worker.js` অ্যাপটাকে Android/iPhone-এ "Add to Home Screen" করে ইনস্টল করার উপযোগী করে তোলে
+
+## উত্তরের মান ও মডেল বদলানো
+- শিক্ষকের নিয়ম (prompt) এখন সার্ভারে, `api/solve.js` ফাইলের ভেতরে (`CORE_RULES`, `DETAILED_STYLE`, `COMPACT_STYLE`)। নিয়ম বদলাতে হলে শুধু ওই ফাইল বদলে commit করলেই হবে।
+- মডেল বদলাতে কোড ছোঁয়ার দরকার নেই: Vercel > Settings > Environment Variables এ `GEMINI_MODEL` নামে একটা variable বসাও (যেমন `gemini-3.5-flash`), তারপর Redeploy করো। কিছু না বসালে ডিফল্ট `gemini-3.5-flash-lite` চলবে।
