@@ -33,7 +33,7 @@ module.exports = async function handler(req, res) {
     }
     parts.push({ text: text || 'ছবির প্রশ্নটা সমাধান করে দাও।' });
 
-    const model = 'gemini-2.5-flash-lite';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
     const geminiResponse = await fetch(url, {
